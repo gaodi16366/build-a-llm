@@ -10,6 +10,9 @@
 
 ## Global Constraints
 
+- Use a concept-first learning cycle: explain, experiment, implement, inspect,
+  then add automated verification. Do not run deliberately failing tests before
+  implementation.
 - Use Python `>=3.11,<3.14`.
 - Use PyTorch `>=2.4`; do not depend on external LLM libraries.
 - Core correctness tests must pass on CPU.
@@ -159,9 +162,12 @@ Implementation code lives in `src/build_llm`, guided work in `notebooks`, and
 independent attempts in `exercises`.
 ```
 
-- [ ] **Step 2: Write failing runtime tests**
+- [ ] **Step 2: Record the post-implementation runtime checks**
 
-Create `tests/test_runtime.py`:
+Read these checks as the observable behaviors the lesson must demonstrate. Do
+not create `tests/test_runtime.py` yet.
+
+The eventual `tests/test_runtime.py` will contain:
 
 ```python
 import random
@@ -204,16 +210,18 @@ def test_runtime_report_contains_reproducibility_fields() -> None:
     assert set(report) == {"python", "pytorch", "device", "cuda", "mps"}
 ```
 
-- [ ] **Step 3: Run the tests to verify the missing module failure**
+- [ ] **Step 3: Explore device availability and reproducibility**
 
 Run:
 
 ```bash
 uv sync
-uv run pytest tests/test_runtime.py -v
+uv run python -c "import torch; print('cuda', torch.cuda.is_available()); print('mps', torch.backends.mps.is_available()); torch.manual_seed(123); print(torch.rand(3))"
 ```
 
-Expected: collection fails with `ModuleNotFoundError: No module named 'build_llm.runtime'`.
+Expected: the command reports available accelerators and prints three
+seed-controlled values. Discuss why an automatic policy still needs explicit
+failure for a requested-but-unavailable backend.
 
 - [ ] **Step 4: Implement the runtime boundary**
 
@@ -279,7 +287,9 @@ def runtime_report(device: torch.device) -> dict[str, str]:
     }
 ```
 
-- [ ] **Step 5: Verify tests and static checks**
+- [ ] **Step 5: Add regression tests and run static checks**
+
+Create `tests/test_runtime.py` from the checks recorded in Step 2, then run:
 
 Run:
 
@@ -312,9 +322,12 @@ git commit -m "build: establish PyTorch learning project"
 - Consumes: installed `build_llm` package and PyTorch.
 - Produces: an executable notebook and `NOTEBOOKS` manifest used by later notebook tasks.
 
-- [ ] **Step 1: Write the notebook execution test**
+- [ ] **Step 1: Record the clean-kernel verification harness**
 
-Create `tests/test_notebooks.py`:
+Keep this harness as the post-lesson verification. Do not create
+`tests/test_notebooks.py` until after the notebook is complete.
+
+The eventual `tests/test_notebooks.py` will contain:
 
 ```python
 from pathlib import Path
@@ -350,15 +363,16 @@ def test_notebook_executes(notebook: Path, tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 ```
 
-- [ ] **Step 2: Run the notebook test to verify the missing-file failure**
+- [ ] **Step 2: Explore tensor rank and broadcasting interactively**
 
 Run:
 
 ```bash
-uv run pytest tests/test_notebooks.py -v
+uv run python -c "import torch; x=torch.arange(6).reshape(2,3); b=torch.tensor([10,20,30]); print(x); print(x+b); print((x+b).shape)"
 ```
 
-Expected: FAIL because `01_tensor_fundamentals.ipynb` does not exist.
+Expected: a `(3,)` vector broadcasts across both rows of a `(2, 3)` matrix.
+Explain the result before creating the guided notebook.
 
 - [ ] **Step 3: Create the guided notebook**
 
@@ -390,7 +404,9 @@ order:
 The notebook must use only small literal tensors, finish in under 30 seconds on
 CPU, contain no network access, and leave every assertion enabled.
 
-- [ ] **Step 4: Execute and inspect the notebook**
+- [ ] **Step 4: Add clean-kernel verification, execute, and inspect**
+
+Create `tests/test_notebooks.py` from the harness recorded in Step 1, then run:
 
 Run:
 
@@ -428,9 +444,12 @@ git commit -m "learn: add tensor and autograd foundations"
   and
   `make_regression_loader(features: Tensor, targets: Tensor, *, batch_size: int, shuffle: bool, seed: int) -> DataLoader`.
 
-- [ ] **Step 1: Write failing data tests**
+- [ ] **Step 1: Record the post-implementation data checks**
 
-Create `tests/learning/test_data.py`:
+Use these examples as the lesson's expected observations. Do not create
+`tests/learning/test_data.py` yet.
+
+The eventual `tests/learning/test_data.py` will contain:
 
 ```python
 import pytest
@@ -472,15 +491,16 @@ def test_invalid_batch_size_is_rejected() -> None:
         )
 ```
 
-- [ ] **Step 2: Run tests to verify the missing module failure**
+- [ ] **Step 2: Explore batching directly with PyTorch**
 
 Run:
 
 ```bash
-uv run pytest tests/learning/test_data.py -v
+uv run python -c "import torch; from torch.utils.data import DataLoader, TensorDataset; x=torch.arange(8, dtype=torch.float32).reshape(-1,1); print([batch[0].shape for batch in DataLoader(TensorDataset(x, 2*x+0.5), batch_size=4)])"
 ```
 
-Expected: collection fails because `build_llm.learning.data` does not exist.
+Expected: two feature batches, each with shape `(4, 1)`. Explain the
+relationship among sample count, batch size, and number of batches.
 
 - [ ] **Step 3: Implement the deterministic data helpers**
 
@@ -535,7 +555,10 @@ def make_regression_loader(
     )
 ```
 
-- [ ] **Step 4: Verify data tests**
+- [ ] **Step 4: Add data regression tests and verify**
+
+Create `tests/learning/test_data.py` from the checks recorded in Step 1, then
+run:
 
 Run:
 
@@ -570,9 +593,12 @@ git commit -m "feat: add deterministic learning dataset"
   and
   `evaluate_loss(model: nn.Module, loader: DataLoader, device: torch.device) -> float`.
 
-- [ ] **Step 1: Write failing model and optimization tests**
+- [ ] **Step 1: Record the post-implementation model checks**
 
-Create `tests/learning/test_linear_regression.py`:
+Treat the following as expected observations for the training lesson. Do not
+create `tests/learning/test_linear_regression.py` yet.
+
+The eventual `tests/learning/test_linear_regression.py` will contain:
 
 ```python
 import torch
@@ -630,16 +656,16 @@ def test_training_reduces_loss_and_learns_parameters() -> None:
     )
 ```
 
-- [ ] **Step 2: Run tests to verify the missing module failure**
+- [ ] **Step 2: Inspect a raw linear layer and one gradient update**
 
 Run:
 
 ```bash
-uv run pytest tests/learning/test_linear_regression.py -v
+uv run python -c "import torch; layer=torch.nn.Linear(1,1); x=torch.ones(4,1); loss=layer(x).square().mean(); loss.backward(); print(layer.weight.shape, layer.bias.shape, layer.weight.grad)"
 ```
 
-Expected: collection fails because `build_llm.learning.linear_regression` does
-not exist.
+Expected: weight shape `(1, 1)`, bias shape `(1,)`, and a populated weight
+gradient. Explain which operations created that gradient.
 
 - [ ] **Step 3: Implement the model, training epoch, and evaluation**
 
@@ -705,7 +731,10 @@ def evaluate_loss(
     return total_loss / total_examples
 ```
 
-- [ ] **Step 4: Verify optimization behavior**
+- [ ] **Step 4: Add model regression tests and verify optimization**
+
+Create `tests/learning/test_linear_regression.py` from the checks recorded in
+Step 1, then run:
 
 Run:
 
@@ -742,9 +771,12 @@ git commit -m "feat: train first PyTorch module"
   and
   `load_checkpoint(path: Path, model: nn.Module, optimizer: torch.optim.Optimizer, *, device: torch.device) -> int`.
 
-- [ ] **Step 1: Write a failing checkpoint round-trip test**
+- [ ] **Step 1: Define the checkpoint state to preserve**
 
-Append to `tests/learning/test_linear_regression.py`:
+Before implementation, inspect `model.state_dict()` and
+`optimizer.state_dict()` in a Python shell. Predict which values are required
+to resume training. Record the following as a post-implementation check, but do
+not append it to the test file yet:
 
 ```python
 def test_checkpoint_restores_model_optimizer_and_next_epoch(tmp_path) -> None:
@@ -781,16 +813,16 @@ def test_checkpoint_restores_model_optimizer_and_next_epoch(tmp_path) -> None:
     assert restored_optimizer.state_dict()["state"]
 ```
 
-- [ ] **Step 2: Run the checkpoint test to verify the import failure**
+- [ ] **Step 2: Save and inspect a raw PyTorch payload**
 
 Run:
 
 ```bash
-uv run pytest tests/learning/test_linear_regression.py::test_checkpoint_restores_model_optimizer_and_next_epoch -v
+uv run python -c "import tempfile, torch; from pathlib import Path; model=torch.nn.Linear(1,1); path=Path(tempfile.gettempdir())/'build-llm-state.pt'; torch.save({'model': model.state_dict(), 'epoch': 0}, path); print(torch.load(path, weights_only=True).keys()); path.unlink()"
 ```
 
-Expected: FAIL because `save_checkpoint` and `load_checkpoint` are not
-defined.
+Expected: the restored payload contains `model` and `epoch`. Explain why that
+payload can load weights but cannot yet resume optimizer dynamics.
 
 - [ ] **Step 3: Implement checkpoint save and restore**
 
@@ -842,7 +874,10 @@ def load_checkpoint(
 Move the new `Path` and `Any` imports to the top import block so Ruff's import
 sorting passes.
 
-- [ ] **Step 4: Verify checkpoint and full learning tests**
+- [ ] **Step 4: Add the checkpoint regression test and verify**
+
+Append the check recorded in Step 1 to
+`tests/learning/test_linear_regression.py`, then run:
 
 Run:
 
@@ -878,9 +913,11 @@ git commit -m "feat: add resumable learning checkpoint"
 - Produces: an end-to-end teaching notebook, verified resume demonstration,
   and a documented readiness gate for chapter 1.
 
-- [ ] **Step 1: Add the second notebook to the execution manifest**
+- [ ] **Step 1: Define the notebook's integration outcome**
 
-Modify `NOTEBOOKS` in `tests/test_notebooks.py`:
+The notebook must demonstrate the full flow from deterministic samples through
+mini-batch training and an exact resume. Record this manifest change for Step
+5; do not modify the test yet:
 
 ```python
 NOTEBOOKS = [
@@ -889,15 +926,16 @@ NOTEBOOKS = [
 ]
 ```
 
-- [ ] **Step 2: Run its execution case to verify the missing-file failure**
+- [ ] **Step 2: Run the package examples before composing the lesson**
 
 Run:
 
 ```bash
-uv run pytest tests/test_notebooks.py -k training_workflow -v
+uv run pytest tests/learning -v
 ```
 
-Expected: FAIL because `02_training_workflow.ipynb` does not exist.
+Expected: all data, training, gradient, and checkpoint checks pass. Use their
+observed values when explaining the notebook workflow.
 
 - [ ] **Step 3: Create the end-to-end training notebook**
 
@@ -979,7 +1017,9 @@ prediction.
 - A checkpoint restores model state, optimizer state, and the next epoch.
 ```
 
-- [ ] **Step 5: Run the complete phase verification**
+- [ ] **Step 5: Add the notebook to the manifest and verify the phase**
+
+Apply the `NOTEBOOKS` manifest change recorded in Step 1, then run:
 
 Run:
 
