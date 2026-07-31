@@ -27,6 +27,7 @@ packages = ["src/build_llm"]
 
 [tool.pytest.ini_options]
 addopts = "-ra"
+pythonpath = ["src"]
 testpaths = ["tests"]
 
 [tool.ruff]
