@@ -8,6 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOKS = [
     ROOT / "notebooks" / "appendix_a" / "01_tensor_fundamentals.ipynb",
+    ROOT / "notebooks" / "ch01" / "01_next_word_prediction.ipynb",
 ]
 
 
