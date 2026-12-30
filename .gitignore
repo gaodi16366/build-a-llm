@@ -10,3 +10,6 @@ checkpoints/
 artifacts/
 *.pt
 *.pth
+
+# Local copy of the book; never commit
+*.pdf
